@@ -1,0 +1,26 @@
+# Python bytecode (Auto-generated)
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Virtual Environment
+venv/
+env/
+.venv/
+
+# Local Databases & Secrets
+*.db
+!data/history.db  # Only include if you want a sample DB, otherwise ignore
+.env
+
+# OS-specific files
+.DS_Store
+Thumbs.db
+
+# Flask/Dash temporary files
+.flaskenv
+instance/
+
+# User-specific VS Code settings
+.vscode/

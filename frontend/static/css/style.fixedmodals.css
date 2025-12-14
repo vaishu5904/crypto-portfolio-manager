@@ -1,0 +1,27 @@
+/* Remove all custom .modal and .modal-backdrop z-index rules at the top of the file, leaving only the Bootstrap default rules at the end. This will restore correct modal stacking and interaction for all modals. */
+
+/* Light Mode Only */
+
+/* Global */
+/* 🌈 Gradient Background */
+body {
+    background: linear-gradient(135deg, #e3f2fd, #e1bee7);
+    min-height: 100vh;
+    color: #111;
+    font-family: "Poppins", system-ui, sans-serif;
+
+    /* Smooth Visual Upgrade */
+    background-attachment: fixed;
+    background-size: cover;
+}
+
+/* ...existing code... */
+
+/* At the end of the file, keep only these: */
+.modal {
+  z-index: 1055 !important;
+}
+
+.modal-backdrop {
+  z-index: 1050 !important;
+}
