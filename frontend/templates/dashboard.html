@@ -1,0 +1,990 @@
+{% extends "base.html" %}
+{% block content %}
+{% set curr = session.get('currency', 'inr') %}
+{% set symbol = '₹' if curr == 'inr' else '$' if curr == 'usd' else '€' %}
+
+<h3 class="mb-3">Portfolio Dashboard</h3>
+
+<div class="row">
+
+    <!-- LEFT SIDE MAIN AREA -->
+    <div class="col-md-8 mb-3 dashboard-main">
+  <div class="card shadow-sm p-3">
+
+        <div class="card shadow-sm mb-3">
+            <div class="card-header bg-#b1f2ff">
+
+                 <!-- TOP ROW -->
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+
+                    <!-- Title -->
+                   <div>
+                      <h6 class="mb-0 fw-bold">
+                         Current Portfolio
+                         <span class="text-muted fw-normal">(Live Market Data)</span>
+                      </h6>
+                   </div>
+
+                    <!-- Action Buttons -->
+                  <div class="d-flex gap-2 flex-wrap">
+
+                             <button class="btn btn-sm btn-outline-info"
+                               data-bs-toggle="modal" data-bs-target="#shareModal">
+                               📤 Share
+                               </button>
+
+
+                        <a href="/export" class="btn btn-sm btn-success">
+                        ⬇ Export CSV
+                          </a>
+
+                           <form action="/import" method="post" enctype="multipart/form-data" class="d-inline">
+                            <input type="file" name="file" accept=".csv" id="importFileInput" class="d-none">
+                             <button type="button"
+                                class="btn btn-sm btn-primary"
+                              onclick="document.getElementById('importFileInput').click();">
+                              ⬆ Import CSV
+                              </button>
+                           </form>
+
+                            <a href="/alerts" class="btn btn-sm btn-warning">
+                             🔔 Alerts
+                            </a>
+
+                    </div>
+                </div>
+
+                         <!-- BOTTOM ROW -->
+                        <div class="mt-1">
+                         <small id="liveStatus" class="text-success fw-semibold">
+                            🟢 Live • Updated at 6:21:21 PM
+                         </small>
+                        </div>
+
+            </div>
+
+
+            <div class="px-3 py-2">
+           <input type="text" id="searchInput" class="form-control"
+           placeholder="Search by symbol or name...">
+            </div>
+
+
+
+            <!-- WALLET CARDS -->
+            <div class="px-3 pb-3 pt-1">
+                <div class="d-flex gap-3 flex-wrap">
+
+                    {% for w in wallets %}
+                    <div class="wallet-card p-3 shadow-sm rounded"
+                        onclick="selectWallet('{{ w.id }}')"
+                        style="cursor:pointer; width:180px;">
+
+                        <h6 class="fw-bold mb-1">
+                            {% if w.type == 'exchange' %} 🏦
+                            {% elif w.type == 'hardware' %} 🔐
+                            {% elif w.type == 'metamask' %} 🦊
+                            {% elif w.type == 'binance' %} 🟡
+                            {% elif w.type == 'coinbase' %} 🔵
+                            {% elif w.type == 'ledger' %} 🔒
+                            {% elif w.type == 'mobile' %} 📱
+                            {% else %} 📁
+                            {% endif %}
+                            {{ w.name }}
+                        </h6>
+
+                        <span class="text-muted small">Wallet #{{ w.id }}</span>
+                    </div>
+                    {% endfor %}
+
+                </div>
+            </div>
+
+            <!-- WALLET CONTROLS -->
+            <div class="d-flex align-items-center mb-3 gap-2 px-3">
+
+                <form action="/wallet/select" method="post" class="d-flex align-items-center">
+                    <label class="fw-bold me-2">Wallet:</label>
+                    <select name="wallet_id" class="form-select w-auto"
+                        onchange="event.stopPropagation(); this.form.submit()">
+                        {% for w in wallets %}
+                        <option value="{{ w.id }}" {% if session.wallet_id == w.id %}selected{% endif %}>
+                            {{ w.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </form>
+
+                <button class="btn btn-outline-primary btn-sm" onclick="openRenameWalletModal()">✏️ Rename</button>
+                <button class="btn btn-outline-danger btn-sm" onclick="openDeleteWalletModal()">🗑️ Delete</button>
+                <button class="btn btn-secondary btn-sm" data-bs-toggle="modal" data-bs-target="#addWalletModal">➕ Add Wallet</button>
+
+            </div>
+            
+            <div class="section-divider"></div>
+
+            <!-- PORTFOLIO TABLE -->
+             <!-- Holdings Title -->
+              <div class="px-3 pt-3">
+              <h5 class="fw-bold mb-0">
+                  Your Holdings
+             <span class="badge bg-primary ms-2">Live</span>
+                 </h5>
+               <p class="text-muted small mb-2">
+                   Live overview of your crypto assets
+                   </p>
+              </div>
+             <div class="soft-divider"></div>
+            <div class="table-responsive px-3 pb-3">
+                <table class="table mb-0 align-middle">
+                    <thead class="table-primary">
+                        <tr>
+                            <th>Logo</th>
+                            <th>Name</th>
+                            <th>Symbol</th>
+                            <th>Quantity</th>
+                            <th>Avg Buy Price</th>
+                            <th>Current Price</th>
+                            <th>24h</th>
+                            <th>Value</th>
+                            <th>Alloc %</th>
+                            <th>Invested</th>
+                            <th>P/L</th>
+                            <th>ROI %</th>
+                            <th>Volatility</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for coin in portfolio %}
+                        <tr onclick="openCoinModal('{{ coin.symbol }}')" style="cursor:pointer;">
+                            <td><img src="{{ coin.icon }}" class="crypto-icon"></td>
+                            <td class="text-capitalize">{{ coin.name }}</td>
+                            <td class="fw-semibold text-uppercase">{{ coin.symbol }}</td>
+                            <td>{{ "%.4f"|format(coin.quantity) }}</td>
+                            <td>{{ symbol }} {{ "{:,.2f}".format(coin.avg_buy_price) }}</td>
+                            <td class="price">{{ symbol }} {{ "{:,.2f}".format(coin.current_price) }}</td>
+
+                            <td>
+                                {% if coin.change_24h >= 0 %}
+                                <span class="badge bg-success">▲ {{ "%.2f"|format(coin.change_24h) }}%</span>
+                                {% else %}
+                                <span class="badge bg-danger">▼ {{ "%.2f"|format(coin.change_24h) }}%</span>
+                                {% endif %}
+                            </td>
+
+                            <td>{{ symbol }} {{ "{:,.2f}".format(coin.current_value) }}</td>
+                            <td>{{ "%.2f"|format(coin.allocation_percent) }}%</td>
+                            <td>{{ symbol }} {{ "{:,.2f}".format(coin.invested_amount) }}</td>
+
+                            <td>
+                                {% if coin.profit_loss >= 0 %}
+                                <span class="text-success fw-bold">▲ {{ symbol }} {{ "{:,.2f}".format(coin.profit_loss) }}</span>
+                                {% else %}
+                                <span class="text-danger fw-bold">▼ {{ symbol }} {{ "{:,.2f}".format(coin.profit_loss) }}</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ "%.2f"|format(coin.roi_percent) }}%</td>
+                            <td>{{ "%.2f"|format(coin.volatility) }}%</td>
+
+
+                            <td>
+                                <button class="btn btn-sm btn-outline-primary rounded-circle me-1"
+                                    onclick="event.stopPropagation(); openEditModal('{{ coin.symbol }}', '{{ coin.quantity }}', '{{ coin.avg_buy_price }}')"
+                                    data-bs-toggle="tooltip"
+                                    title="Edit coin">
+                                    ✏️
+                                </button>
+
+                                <button class="btn btn-sm btn-outline-warning rounded-circle me-1"
+                                    onclick="event.stopPropagation(); openAlertModal('{{ coin.symbol }}')"
+                                    data-bs-toggle="tooltip"
+                                    title="Set Price Alert">
+                                    🔔
+                                </button>
+
+                                <form action="/watchlist/add" method="post" class="d-inline">
+                                   <input type="hidden" name="symbol" value="{{ coin.symbol }}">
+                                 <button class="btn btn-sm btn-outline-info" title="Add to Watchlist"
+                                    data-bs-toggle="tooltip"
+                                 title="Add to Watchlist">
+                                   ⭐
+                                   </button>
+                                </form>
+                            
+                                <form action="/remove" method="post"
+                                    onsubmit="return confirm('Remove {{ coin.symbol.upper() }}?')">
+                                    <input type="hidden" name="symbol" value="{{ coin.symbol }}">
+                                    <button class="btn btn-sm btn-outline-danger rounded-circle"
+                                        onclick="event.stopPropagation();"
+                                        data-bs-toggle="tooltip"
+                                        title="Delete coin">
+                                        🗑️</button>
+                                </form>
+
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+
+        <div class="section-divider"></div>
+
+
+        <!-- ADD / UPDATE COIN -->
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white fw-bold">Add / Update Coin</div>
+            <div class="card-body">
+                <form id="addUpdateForm" action="/add" method="post" class="row g-3 align-items-end">
+
+                    <div class="col-md-4">
+                      <label class="form-label">Select Coin (Top 50)</label>
+                      <select class="form-select mb-2"
+                      onchange="document.getElementById('symbolInput').value=this.value">
+                      <option value="">-- Choose from Top 50 --</option>
+                        {% for coin in top_coins %}
+                           <option value="{{ coin.id }}">
+                             {{ coin.name }} ({{ coin.symbol.upper() }})
+                           </option>
+                        {% endfor %}
+                       </select>
+
+                      <label class="form-label">Or type manually</label>
+                     <input type="text"
+                     id="symbolInput"
+                      name="symbol"
+                       class="form-control"
+                         placeholder="bitcoin / btc / tether">
+                    </div>
+
+
+
+                    <div class="col-md-3">
+                        <label class="form-label">Quantity</label>
+                        <input type="number" step="0.0001" min="0" name="quantity"
+                            class="form-control" placeholder="0.5" required>
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label">Avg Buy Price ({{ symbol }})</label>
+                        <input type="number" step="0.01" min="0" name="avg_buy_price"
+                            class="form-control" placeholder="2500000" required>
+                    </div>
+
+                    <div class="col-md-2 d-grid">
+                        <button class="btn btn-success">Save</button>
+                    </div>
+
+                </form>
+            </div>
+        </div>
+     </div>
+</div>  <!-- LEFT SIDE END -->
+
+
+
+    <!-- RIGHT SIDE SUMMARY -->
+    <div class="col-md-4 dashboard-right">
+
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-primary text-white fw-bold">Portfolio Summary</div>
+            <div class="card-body">
+                <p>Total Invested</p>
+                <h5 class="fw-bold">{{ symbol }} {{ "{:,.2f}".format(summary.total_invested) }}</h5>
+
+                <p class="mt-3">Current Value</p>
+                <h5 class="fw-bold">{{ symbol }} {{ "{:,.2f}".format(summary.total_value) }}</h5>
+
+                <p class="mt-3">Profit / Loss</p>
+                {% if summary.total_profit_loss >= 0 %}
+                <h5 class="fw-bold text-success">▲ +{{ symbol }} {{ "{:,.2f}".format(summary.total_profit_loss) }}</h5>
+                {% else %}
+                <h5 class="fw-bold text-danger">▼ {{ symbol }} {{ "{:,.2f}".format(summary.total_profit_loss) }}</h5>
+                {% endif %}
+                <p class="mt-3">ROI</p>
+                  <h5 class="fw-bold">{{ "%.2f"|format(summary.roi_percent) }}%</h5>
+
+                <p class="mt-3">Diversification Score</p>
+                  <h5 class="fw-bold">{{ "%.2f"|format(summary.diversification_score) }}</h5>
+
+            </div>
+        </div>
+
+        <div class="section-divider"></div>
+
+
+
+        <div class="card shadow-sm mb-4">
+    <div class="card-header fw-bold">
+        ⭐ Watchlist
+    </div>
+
+    <div class="card-body p-2">
+        <div id="watchlist">
+
+            {% for coin in watchlist %}
+            <div class="d-flex justify-content-between align-items-center mb-2 watchlist-row"
+                 data-symbol="{{ coin|lower }}">
+
+                <span class="fw-bold">{{ coin.upper() }}</span>
+
+                <span class="watchlist-price">
+                {{ symbol }} {{ "{:,.2f}".format(watchlist_prices[coin]["price"]) }}
+                 </span>
+
+
+                <form action="/watchlist/remove" method="post" class="ms-2">
+                    <input type="hidden" name="symbol" value="{{ coin }}">
+                    <button class="btn btn-sm btn-outline-danger">✖</button>
+                </form>
+
+            </div>
+            {% else %}
+            <p class="text-muted text-center mb-0">
+                No coins in watchlist
+            </p>
+            {% endfor %}
+
+        </div>
+      </div>
+   </div>
+
+   <div class="section-divider"></div>
+
+
+
+
+        <div class="card shadow-sm mb-4">
+            <div class="card-header bg-primary text-white fw-bold">Allocation Chart</div>
+            <div class="card-body text-center">
+                <img src="/static/charts/portfolio_pie.png" class="img-fluid">
+            </div>
+        </div>
+
+        <div class="section-divider"></div>
+
+
+
+        <div class="accordion" id="chartAccordion">
+
+  <div class="accordion-item">
+    <h2 class="accordion-header">
+      <button class="accordion-button collapsed"
+              data-bs-toggle="collapse"
+              data-bs-target="#chartsCollapse">
+        📊 Advanced Charts
+      </button>
+    </h2>
+
+    <div id="chartsCollapse" class="accordion-collapse collapse">
+      <div class="accordion-body">
+
+        <!-- Trend chart -->
+         {% if trend_chart %}
+        <div class="card shadow-sm">
+            <div class="card-header fw-bold bg-white">Portfolio Trend</div>
+            <div class="card-body text-center">
+                <img src="{{ trend_chart }}" class="img-fluid">
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- ROI chart -->
+         {% if roi_chart %}
+         <div class="card shadow-sm mt-4">
+            <div class="card-header fw-bold bg-white">ROI Chart</div>
+               <div class="card-body text-center">
+                  <img src="{{ roi_chart }}" class="img-fluid">
+              </div>
+        </div>
+        {% endif %}
+
+        <!-- Daily P/L chart -->
+         
+        {% if daily_pl_chart %}
+           <div class="card shadow-sm mt-4">
+             <div class="card-header fw-bold bg-white">Daily Profit / Loss Timeline</div>
+               <div class="card-body text-center">
+                  <img src="{{ daily_pl_chart }}" class="img-fluid">
+               </div>
+          </div>
+        {% endif %}
+
+      </div>
+    </div>
+  </div>
+
+ </div>
+
+    </div> <!-- RIGHT SIDE END -->
+
+</div> <!-- ROW END -->
+
+
+
+
+<script>
+// 🔍 Search filter
+document.getElementById("searchInput").addEventListener("keyup", function () {
+    let filter = this.value.toLowerCase();
+    document.querySelectorAll("tbody tr").forEach(row => {
+        let name = row.children[1]?.innerText.toLowerCase();
+        let symbol = row.children[2]?.innerText.toLowerCase();
+        row.style.display = (name.includes(filter) || symbol.includes(filter)) ? "" : "none";
+    });
+});
+</script>
+
+<script>
+// 🔄 Price Refresh + Currency Switch
+// 🔄 Price Refresh + Live Update Timer
+let secondsSinceUpdate = 0;
+let statusEl = document.getElementById("liveStatus");
+
+function updateTimer() {
+    secondsSinceUpdate++;
+    if (statusEl) {
+        statusEl.innerText = `🟢 Live • Updated ${secondsSinceUpdate}s ago`;
+    }
+}
+
+let lastPortfolioValue = null;
+
+function checkPortfolioChange(currentValue) {
+    if (lastPortfolioValue === null) {
+        lastPortfolioValue = currentValue;
+        return;
+    }
+
+    let diff = currentValue - lastPortfolioValue;
+    let percent = (diff / lastPortfolioValue) * 100;
+
+    if (Math.abs(percent) >= 5) {  
+        showAlertToast(
+            "Portfolio Update",
+            `Your portfolio is ${percent > 0 ? 'up' : 'down'} ${percent.toFixed(2)}%`
+        );
+    }
+
+    lastPortfolioValue = currentValue;
+}
+
+
+// 🟢 Live Price Refresh + Timestamp Update
+function refreshPrices() {
+    let currency = "{{ curr }}";
+    const currSymbol = currency === "usd" ? "$" :
+                       currency === "eur" ? "€" : "₹";
+
+    fetch(`/api/prices?currency=${currency}`)
+        .then(res => res.json())
+        .then(data => {
+            document.querySelectorAll("tbody tr").forEach(row => {
+                let symbol = row.children[2]?.innerText.toLowerCase();
+                if (data[symbol]) {
+                    
+                    let priceCell = row.querySelector(".price");
+                    let oldPrice = parseFloat(priceCell.innerText.replace(/[^0-9.-]+/g,""));
+                    let newPrice = data[symbol].price;
+
+                    // Price update text
+                    priceCell.innerText = currSymbol + " " + newPrice.toFixed(2);
+                    // After updating priceCell.innerText ...
+
+                  // Call backend to see if this price triggers an alert
+                 fetch(`/check_alerts?symbol=${symbol}&price=${data[symbol].price}`)
+                     .then(res => res.json())
+                     .then(alertData => {
+                      if (alertData.triggered) {
+                      showAlertBanner(symbol.toUpperCase() + " hit your alert price!");
+                  }
+                 });
+
+
+                    // ➕ Price Movement Effect
+                    if (newPrice > oldPrice) {
+                        priceCell.classList.add("price-change-up");
+                        setTimeout(() => priceCell.classList.remove("price-change-up"), 1000);
+                    } else if (newPrice < oldPrice) {
+                        priceCell.classList.add("price-change-down");
+                        setTimeout(() => priceCell.classList.remove("price-change-down"), 1000);
+                    }
+                }
+            });
+
+            // Update timestamp
+            const now = new Date().toLocaleTimeString();
+            document.getElementById("liveStatus").innerText =
+                `🟢 Live • Updated at ${now}`;
+
+                // After updating all coin prices — fetch updated summary
+                fetch('/api/summary')
+               .then(res => res.json())
+               .then(summary => {
+                 checkPortfolioChange(summary.total_value);
+                 });
+
+        });
+}
+
+
+setInterval(refreshPrices, 15000);  // Auto update every 15s
+refreshPrices(); // Load immediately once
+
+
+</script>
+
+<script>
+// show a toast message (bootstrap 5)
+function showAlertToast(title, message) {
+    const container = document.querySelector('.toast-container') || document.body;
+    const id = 'toast-' + Date.now();
+    const html = `
+      <div id="${id}" class="toast align-items-center text-bg-info border-0 show" role="alert" aria-live="assertive" aria-atomic="true">
+        <div class="d-flex">
+          <div class="toast-body">
+            <strong>${title}</strong><br>${message}
+          </div>
+          <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+        </div>
+      </div>`;
+    // append to toast container
+    let cont = document.querySelector('.toast-container');
+    if (!cont) {
+        cont = document.createElement('div');
+        cont.className = 'toast-container position-fixed bottom-0 end-0 p-3';
+        document.body.appendChild(cont);
+    }
+    cont.insertAdjacentHTML('beforeend', html);
+}
+
+// Check alerts against latest prices
+async function checkAlertsAndNotify() {
+    try {
+        const currency = document.getElementById("currencySelect") ? document.getElementById("currencySelect").value : "{{ session.get('currency','inr') }}";
+        const alertsResp = await fetch('/api/alerts');
+        const alertsData = await alertsResp.json();
+        if (!alertsData.alerts || alertsData.alerts.length === 0) return;
+
+        // fetch prices for all symbols mentioned in alerts
+        const symbols = [...new Set(alertsData.alerts.map(a => a.symbol))];
+        const priceResp = await fetch(`/api/prices?currency=${currency}`);
+        const prices = await priceResp.json();
+
+        for (const a of alertsData.alerts) {
+            const s = a.symbol.toLowerCase();
+            const pObj = prices[s];
+            if (!pObj || !pObj.price) continue;
+            const current = Number(pObj.price);
+            const target = Number(a.target_price);
+
+            let triggered = false;
+            if (a.direction === 'above' && current >= target) triggered = true;
+            if (a.direction === 'below' && current <= target) triggered = true;
+
+            if (triggered) {
+                // notify
+                showAlertToast('Price Alert', `${a.symbol.toUpperCase()} is ${a.direction} ${target} — Current: ${current.toFixed(2)}`);
+                // OPTIONAL: delete alert after trigger (if you want one-time alerts)
+                // await fetch('/alerts/delete', {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:`alert_id=${a.id}`});
+            }
+        }
+    } catch (e) {
+        console.error("Alert check failed", e);
+    }
+}
+
+// run check after refreshPrices updates prices
+// call it once and then on interval
+checkAlertsAndNotify();
+setInterval(checkAlertsAndNotify, 15000); // every 15s (same as price refresh)
+</script>
+
+
+<script>
+// 📌 Modal details loader
+function openCoinModal(symbol) {
+   let currency = "{{ curr }}";
+   let currSymbol = (currency === "usd" ? "$" :
+                  currency === "eur" ? "€" : "₹");
+
+
+    fetch(`/api/coin/${symbol}`)
+        .then(r => r.json())
+        .then(data => {
+            document.getElementById("coinTitle").innerHTML =
+                `${data.name} (${data.symbol.toUpperCase()})`;
+
+            document.getElementById("coinContent").innerHTML = `
+                <img src="${data.icon}" width="70" style="border-radius:50%; margin-bottom:10px;">
+                <h5 class="fw-bold my-2">${currSymbol} ${data.current_price.toLocaleString()}</h5>
+                <p><strong>24h:</strong> <span class="${data.change_24h >= 0 ? 'text-success' : 'text-danger'}">${data.change_24h}%</span></p>
+                <p><strong>Quantity:</strong> ${data.quantity}</p>
+                <p><strong>Invested:</strong> ${currSymbol} ${data.invested_amount.toLocaleString()}</p>
+                <p><strong>Value:</strong> ${currSymbol} ${data.current_value.toLocaleString()}</p>
+                <p><strong>P/L:</strong> <span class="${data.profit_loss >= 0 ? 'text-success' : 'text-danger'}">${currSymbol} ${data.profit_loss.toLocaleString()}</span></p>
+                <p><strong>Allocation:</strong> ${data.allocation_percent.toFixed(2)}%</p>
+            `;
+            new bootstrap.Modal(document.getElementById("coinModal")).show();
+        });
+}
+</script>
+
+<script>
+function editCoin(symbol, quantity, avgPrice) {
+    document.querySelector("input[name='symbol']").value = symbol;
+    document.querySelector("input[name='quantity']").value = quantity;
+    document.querySelector("input[name='avg_buy_price']").value = avgPrice;
+
+    // Smooth scroll to form
+    document.querySelector("#addUpdateForm").scrollIntoView({ behavior: "smooth" });
+}
+</script>
+
+<script>
+function openEditModal(symbol, quantity, avgBuyPrice) {
+
+    document.getElementById("editSymbol").value = symbol;
+    document.getElementById("editQuantity").value = quantity;
+    document.getElementById("editAvgPrice").value = avgBuyPrice;
+
+    let modal = new bootstrap.Modal(document.getElementById("editModal"));
+    modal.show();
+}
+</script>
+
+<script>
+function openAlertModal(symbol) {
+    document.getElementById("alertSymbol").value = symbol;
+    let modal = new bootstrap.Modal(document.getElementById("alertModal"));
+    modal.show();
+}
+</script>
+
+<div id="alertBanner"
+     class="alert alert-warning text-center fw-bold"
+     style="display:none; position:fixed; bottom:20px; right:20px; z-index:2000;">
+</div>
+
+<script>
+function showAlertBanner(message) {
+    const el = document.getElementById("alertBanner");
+    el.innerText = message;
+    el.style.display = "block";
+    setTimeout(() => {
+        el.style.display = "none";
+    }, 5000);
+}
+</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    let tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+});
+</script>
+
+
+<script>
+function openRenameWalletModal() {
+    new bootstrap.Modal(document.getElementById("renameWalletModal")).show();
+}
+
+function openDeleteWalletModal() {
+    new bootstrap.Modal(document.getElementById("deleteWalletModal")).show();
+}
+</script>
+
+
+<script>
+function selectWallet(id) {
+    const form = document.createElement("form");
+    form.method = "POST";
+    form.action = "/wallet/select";
+
+    const hidden = document.createElement("input");
+    hidden.type = "hidden";
+    hidden.name = "wallet_id";
+    hidden.value = id;
+
+    form.appendChild(hidden);
+    document.body.appendChild(form);
+    form.submit();
+}
+</script>
+
+<script>
+function refreshWatchlistPrices() {
+    const currency = "{{ curr }}";
+    const symbolMap = {};
+
+    document.querySelectorAll(".watchlist-row").forEach(row => {
+        const sym = row.dataset.symbol;
+        if (sym) symbolMap[sym] = true;
+    });
+
+    const symbols = Object.keys(symbolMap);
+    if (symbols.length === 0) return;
+
+    fetch(`/api/prices?currency=${currency}`)
+        .then(res => res.json())
+        .then(data => {
+            document.querySelectorAll(".watchlist-row").forEach(row => {
+                const sym = row.dataset.symbol;
+                const priceSpan = row.querySelector(".watchlist-price");
+
+                if (data[sym] && priceSpan) {
+                    priceSpan.innerText =
+                        (currency === "usd" ? "$" : currency === "eur" ? "€" : "₹")
+                        + " " + data[sym].price.toFixed(2);
+                }
+            });
+        });
+}
+
+// update every 15 seconds (same as dashboard)
+setInterval(refreshWatchlistPrices, 15000);
+refreshWatchlistPrices();
+</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    fetch("/api/top-coins")
+        .then(res => res.json())
+        .then(data => {
+            const dropdown = document.getElementById("coinDropdown");
+            data.coins.forEach(c => {
+                const opt = document.createElement("option");
+                opt.value = c.id;  // CoinGecko ID
+                opt.textContent = `${c.name} (${c.symbol.toUpperCase()})`;
+                dropdown.appendChild(opt);
+            });
+        });
+
+    // When user selects from dropdown → auto-fill input
+    document.getElementById("coinDropdown").addEventListener("change", function () {
+        const input = document.getElementById("coinInput");
+        if (this.value) {
+            input.value = this.value;
+        }
+    });
+});
+</script>
+
+
+
+{% endblock %}
+
+{% block modals %}
+<!-- Coin Detail Modal -->
+<div class="modal fade" id="coinModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title" id="coinTitle"></h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="coinContent" style="text-align:center;">Loading...</div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Coin Modal -->
+<div class="modal fade" id="editModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">Edit Coin</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <form action="/add" method="post">
+                <div class="modal-body">
+
+                    <input type="hidden" name="symbol" id="editSymbol">
+
+                    <div class="mb-3">
+                        <label class="form-label">Quantity</label>
+                        <input type="number" step="0.0001" min="0" id="editQuantity"
+                               name="quantity" class="form-control" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Avg Buy Price</label>
+                        <input type="number" step="0.01" min="0" id="editAvgPrice"
+                               name="avg_buy_price" class="form-control" required>
+                    </div>
+
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary"
+                            data-bs-dismiss="modal">Cancel</button>
+                    <button class="btn btn-primary">Save Changes</button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+</div>
+
+<!-- Price Alert Modal -->
+<div class="modal fade" id="alertModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-sm modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header bg-warning">
+        <h5 class="modal-title">Set Price Alert</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <form method="POST" action="/alerts/create">
+          <input type="hidden" id="alertSymbol" name="symbol">
+
+          <div class="mb-3">
+            <label class="form-label">Target Price</label>
+            <input type="number" step="any" name="target_price" class="form-control" required>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label">Trigger When Price Is</label>
+            <select name="direction" class="form-select">
+              <option value="above">Above Target</option>
+              <option value="below">Below Target</option>
+            </select>
+          </div>
+
+          <button type="submit" class="btn btn-warning w-100">Save Alert</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Wallet Modal -->
+<div class="modal fade" id="addWalletModal">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5>Create New Wallet</h5>
+                <button class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <form action="/wallet/create" method="post">
+    <div class="modal-body">
+        <input type="text" name="name" class="form-control mb-3" placeholder="Wallet Name" required>
+
+        <label class="form-label mt-2">Wallet Type</label>
+<select name="type" class="form-select">
+    <option value="general">📁 General</option>
+    <option value="exchange">🏦 Exchange</option>
+    <option value="hardware">🔐 Hardware Wallet</option>
+    <option value="metamask">🦊 MetaMask</option>
+    <option value="binance">🟡 Binance</option>
+    <option value="coinbase">🔵 Coinbase</option>
+    <option value="ledger">🔒 Ledger</option>
+    <option value="mobile">📱 Mobile Wallet</option>
+</select>
+
+    </div>
+
+    <div class="modal-footer">
+        <button class="btn btn-primary">Create</button>
+    </div>
+</form>
+
+        </div>
+    </div>
+</div>
+
+
+<!-- Rename Wallet Modal -->
+<div class="modal fade" id="renameWalletModal">
+  <div class="modal-dialog">
+    <div class="modal-content">
+
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title">Rename Wallet</h5>
+        <button class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+
+      <form action="/wallet/rename" method="post">
+        <div class="modal-body">
+          <input type="text" name="new_name" class="form-control" placeholder="Enter new wallet name" required>
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button class="btn btn-primary">Save</button>
+        </div>
+      </form>
+
+    </div>
+  </div>
+</div>
+
+<!-- Delete Wallet Modal -->
+<div class="modal fade" id="deleteWalletModal">
+  <div class="modal-dialog">
+    <div class="modal-content">
+
+      <div class="modal-header bg-danger text-white">
+        <h5 class="modal-title">Delete Wallet</h5>
+        <button class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+
+      <form action="/wallet/delete" method="post">
+        <div class="modal-body">
+          <p class="fw-bold text-danger">⚠ Are you sure? This cannot be undone.</p>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+             Cancel
+          </button>
+
+            <button type="submit" class="btn btn-danger">
+             Delete
+           </button>
+
+        </div>
+      </form>
+
+    </div>
+  </div>
+</div>
+
+<!-- Share Portfolio Modal -->
+<div class="modal fade" id="shareModal">
+  <div class="modal-dialog">
+    <div class="modal-content">
+
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title">Share Portfolio</h5>
+        <button class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+
+      <form method="POST" action="/share">
+        <div class="modal-body">
+          <label class="form-label">Recipient Email</label>
+          <input type="email" name="email" class="form-control"
+                 placeholder="example@gmail.com" required>
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button class="btn btn-success">Send</button>
+        </div>
+      </form>
+
+    </div>
+  </div>
+</div>
+
+{% endblock %}

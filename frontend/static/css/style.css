@@ -1,0 +1,406 @@
+/* ===============================
+   🌌 DARK CRYPTO NEON THEME (SAFE)
+   =============================== */
+
+/* 🌈 Background */
+body {
+    background:
+        radial-gradient(circle at top left, rgba(0, 212, 255, 0.15), transparent 40%),
+        radial-gradient(circle at bottom right, rgba(41, 121, 255, 0.15), transparent 40%),
+        linear-gradient(135deg, #020617, #020617);
+
+    min-height: 100vh;
+    color: #0d171c; /* light text */
+    font-family: "Poppins", system-ui, sans-serif;
+    background-attachment: fixed;
+}
+
+/* ===============================
+   NAVBAR
+   =============================== */
+.app-navbar {
+    background: #0b1220 !important;
+    color: #e5f6ff !important;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 8px 30px rgba(0,0,0,0.6);
+}
+
+.app-navbar * {
+    color: #e5f6ff !important;
+}
+.navbar-brand {
+    color: #4fd1ff !important;
+    font-weight: 700;
+}
+
+/* Pills */
+.nav-pill {
+    padding: 8px 18px;
+    border-radius: 999px;
+    font-weight: 600;
+    transition: all 0.25s ease;
+}
+
+.nav-pill.primary {
+    background: linear-gradient(135deg, #00e5ff, #2979ff);
+    color: #fff !important;
+}
+.nav-pill.outline {
+    border: 1px solid #4fd1ff;
+    color: #4fd1ff;
+}
+.nav-pill.danger {
+    background: linear-gradient(135deg, #ff1744, #ff5252);
+    color: #fff !important;
+}
+
+/* Fix: Remove underline from nav-pill buttons */
+.nav-pill, .nav-pill.primary, .nav-pill.danger {
+    text-decoration: none !important;
+    box-shadow: none !important;
+}
+.nav-pill:focus, .nav-pill:active, .nav-pill.primary:focus, .nav-pill.primary:active {
+    outline: none !important;
+    box-shadow: none !important;
+    text-decoration: none !important;
+}
+
+/* ===============================
+   HEADINGS & TEXT
+   =============================== */
+h1, h2, h3, h4, h5, h6 {
+    color: #f8fafc;
+    font-weight: 700;
+}
+
+.text-muted,
+small {
+    color: #575e68 !important;
+}
+
+/* ===============================
+   CARDS
+   =============================== */
+.card {
+     background: linear-gradient(
+        180deg,
+        rgba(15, 23, 42, 0.95),
+        rgba(2, 6, 23, 0.95)
+    );
+    border-radius: 16px;
+     border: 1px solid rgba(0, 212, 255, 0.15);
+    box-shadow: 0 0 30px rgba(0, 212, 255, 0.08);
+    color: #e5e7eb;
+}
+
+.card-header {
+    background: linear-gradient(135deg, #0072ff, #00c6ff) !important;
+    color: #fff !important;
+    font-weight: 700;
+    border-radius: 16px 16px 0 0;
+}
+
+/* Feature cards hover polish */
+.feature-card {
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.feature-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 0 18px rgba(0, 255, 255, 0.35);
+}
+
+
+
+
+/* ===============================
+   INPUTS
+   =============================== */
+.form-control,
+.form-select {
+    background: rgba(15, 23, 42, 0.8);
+    border: 1px solid rgba(79, 209, 255, 0.2);
+    color: #e5e7eb;
+}
+
+.form-control::placeholder {
+    color: #94a3b8;
+}
+
+/* ===============================
+   TABLE
+   =============================== */
+.table {
+    color: #e5e7eb;
+}
+
+.table thead {
+    background: linear-gradient(135deg, #0072ff, #00c6ff);
+    color: #000;
+}
+
+.table tbody tr {
+    background: transparent;
+    transition: all 0.2s ease;
+}
+
+.table tbody tr:hover {
+    background: rgba(79, 209, 255, 0.08);
+    transform: scale(1.01);
+}
+
+/* ===============================
+   BADGES
+   =============================== */
+.badge {
+    border-radius: 999px;
+    font-weight: 600;
+}
+
+.bg-success {
+    background: linear-gradient(135deg, #00f5a0, #00c853) !important;
+    color: #000;
+}
+
+.bg-danger {
+    background: linear-gradient(135deg, #ff4d6d, #c9184a) !important;
+}
+
+/* ===============================
+   BUTTONS
+   =============================== */
+.btn-primary {
+    background: linear-gradient(135deg, #00c6ff, #0072ff);
+    border: none;
+    color: #000;
+}
+
+.btn-warning {
+    background: linear-gradient(135deg, #ffd166, #fca311);
+    color: #000;
+}
+
+.btn-outline-primary {
+    border-color: #4fd1ff;
+    color: #4fd1ff;
+}
+
+.btn-outline-danger {
+    border-color: #ff4d6d;
+    color: #ff4d6d;
+}
+
+/* ===============================
+   WALLET CARDS
+   =============================== */
+.wallet-card {
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(79, 209, 255, 0.15);
+    transition: all 0.25s ease;
+}
+
+.wallet-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 0 18px rgba(79, 209, 255, 0.35);
+}
+
+.wallet-card.active {
+    border-color: #4fd1ff;
+    box-shadow: 0 0 25px rgba(79, 209, 255, 0.6);
+}
+
+/* ===============================
+   DIVIDERS
+   =============================== */
+.section-divider {
+    height: 2px;
+    background: linear-gradient(
+        to right,
+        transparent,
+        rgba(79, 209, 255, 0.6),
+        transparent
+    );
+    margin: 20px 0;
+}
+
+/* ===============================
+   PRICE FLASH
+   =============================== */
+.price-change-up {
+    background: rgba(0, 245, 160, 0.25);
+}
+.price-change-down {
+    background: rgba(255, 77, 109, 0.25);
+}
+
+/* ===============================
+   MODALS
+   =============================== */
+.modal-content {
+    background: linear-gradient(145deg, #0b132b, #020617);
+    color: #e5e7eb;
+    border-radius: 16px;
+}
+
+.modal-header {
+    border-bottom: 1px solid rgba(79, 209, 255, 0.2);
+}
+
+.modal-backdrop {
+    background-color: rgba(0,0,0,0.8);
+}
+
+/* ===============================
+   HERO SECTION FIX
+   =============================== */
+.hero-card,
+.hero-card-glass {
+    background: radial-gradient(
+        circle at top left,
+        #0f2027,
+        #203a43,
+        #000814
+    );
+    color: #f8fafc;
+}
+
+/* CTA Buttons */
+.hero-card .btn {
+    box-shadow: 0 0 18px rgba(79, 209, 255, 0.5);
+}
+
+/* ===============================
+   FADE IN
+   =============================== */
+.fade-in {
+    animation: fadeInUp 0.9s ease forwards;
+}
+
+@keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Restore dropdown arrow visibility */
+select.form-select {
+    appearance: auto !important;
+    -webkit-appearance: menulist !important;
+    -moz-appearance: menulist !important;
+
+    background-color: #0b1220 !important;
+    color: #4fd1ff !important;
+
+    border: 1px solid #4fd1ff !important;
+}
+
+/* Fix arrow contrast on dark background */
+select.form-select option {
+    background-color: #0b1220 !important;
+    color: #4fd1ff !important;
+}
+
+/* --- Live Status and Portfolio Bar --- */
+#liveStatus, .live-status {
+    color: #00ff99 !important;
+    font-weight: 700;
+    text-shadow: 0 0 6px #00ff99, 0 0 2px #000;
+}
+
+.portfolio-bar {
+    background: linear-gradient(135deg, #00c6ff, #0072ff) !important;
+    color: #fff !important;
+}
+
+/* Portfolio Summary Bar */
+.portfolio-summary-bar {
+    background: linear-gradient(135deg, #00c6ff, #0072ff) !important;
+    color: #fff !important;
+}
+
+/* Fix: Make 'Live Market Data' text visible */
+.current-portfolio-bar, .portfolio-bar, .card-header {
+    color: #fff !important;
+    text-shadow: 0 0 4px #0072ff, 0 0 2px #000;
+}
+.current-portfolio-bar span, .portfolio-bar span, .card-header span {
+    color: #fff !important;
+    text-shadow: 0 0 4px #0072ff, 0 0 2px #000;
+}
+
+/* Fix: Make all headings and form titles visible on white backgrounds */
+.auth-title, .auth-form-title, .signup-title, .login-title, .form-title, .side-title {
+    color: #222 !important;
+    font-weight: 700;
+    text-shadow: none !important;
+}
+
+/* Fix: Make all headings and form titles visible on colored backgrounds */
+.auth-title-on-dark, .side-title-on-dark {
+    color: #fff !important;
+    text-shadow: 0 0 6px #0072ff, 0 0 2px #000;
+}
+
+
+.auth-desc, .side-desc, .form-desc {
+    color: #7b8794 !important;
+    font-weight: 500;
+}
+
+
+input::placeholder, .form-control::placeholder {
+    color: #b0b8c1 !important;
+    opacity: 1 !important;
+}
+
+
+.auth-link, .auth-link:visited {
+    color: #2979ff !important;
+    font-weight: 600;
+    text-decoration: none;
+}
+.auth-link:hover {
+    color: #00c6ff !important;
+    text-decoration: underline;
+}
+
+/*(login/signup forms) */
+.bg-white h1, .bg-white h2, .bg-white h3, .bg-white h4, .bg-white h5, .bg-white h6,
+.auth-form h1, .auth-form h2, .auth-form h3, .auth-form h4, .auth-form h5, .auth-form h6,
+.form-section h1, .form-section h2, .form-section h3, .form-section h4, .form-section h5, .form-section h6 {
+    color: #222 !important;
+    text-shadow: none !important;
+}
+
+/* ===== Live Market Pulse ===== */
+
+.market-pulse-section {
+    padding: 30px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #0b1020, #060b18);
+    box-shadow: inset 0 0 40px rgba(0, 255, 255, 0.05);
+}
+
+.market-card {
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid rgba(0, 255, 255, 0.15);
+    border-radius: 14px;
+    padding: 16px;
+    text-align: center;
+    color: #e5e7eb;
+    transition: all 0.25s ease;
+}
+
+.market-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 0 18px rgba(0, 255, 255, 0.35);
+}
+
+.market-card .price {
+    font-size: 1rem;
+    font-weight: 600;
+    margin: 6px 0;
+}
+
+.text-neon {
+    color: #22f3ff;
+}
