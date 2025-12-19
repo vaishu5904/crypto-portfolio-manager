@@ -93,7 +93,7 @@ Final Summary: A high-level overview of the project's success and key learning o
 
 1.  **Clone the Repository:**
     ```bash
-    git clone <your-repository-url>
+    git clone https://github.com/vaishu5904/crypto-portfolio-manager.git
     cd CryptoPortfolioManager
     ```
 
@@ -131,3 +131,4 @@ Final Summary: A high-level overview of the project's success and key learning o
 
 This project is licensed under the MIT License.  
 See the LICENSE file for full license text.
+
